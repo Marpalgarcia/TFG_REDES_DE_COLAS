@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<redColas version="1.0" tipo="cerrada">
+  <metadatos>
+    <nombre>Sistema interactivo con CPU y dos discos</nombre>
+    <descripcion>Ejemplo de red cerrada interactiva de las diapositivas de CESI y solvenet.c (NT = 2, Z = 2 s).</descripcion>
+    <autor>CESI - Universidad de Córdoba</autor>
+    <unidadTiempo>s</unidadTiempo>
+    <fuente>Diapositivas Tema 6 CESI (MVA y solvenet.c)</fuente>
+  </metadatos>
+  <parametros>
+    <subtipo>interactiva</subtipo>
+    <numeroTrabajos>2</numeroTrabajos>
+    <tiempoReflexion>2</tiempoReflexion>
+  </parametros>
+  <estaciones>
+    <estacion id="cpu" nombre="CPU">
+      <tipoServidor>unico</tipoServidor>
+      <numeroServidores>1</numeroServidores>
+      <razonVisita>10</razonVisita>
+      <tiempoServicio>0.01</tiempoServicio>
+    </estacion>
+    <estacion id="disco1" nombre="DISCO 1">
+      <tipoServidor>unico</tipoServidor>
+      <numeroServidores>1</numeroServidores>
+      <razonVisita>5</razonVisita>
+      <tiempoServicio>0.02</tiempoServicio>
+    </estacion>
+    <estacion id="disco2" nombre="DISCO 2">
+      <tipoServidor>unico</tipoServidor>
+      <numeroServidores>1</numeroServidores>
+      <razonVisita>4</razonVisita>
+      <tiempoServicio>0.03</tiempoServicio>
+    </estacion>
+  </estaciones>
+</redColas>

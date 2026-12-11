@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<redColas version="1.0" tipo="abierta">
+  <metadatos>
+    <nombre>Servidor transaccional (Red abierta)</nombre>
+    <descripcion>Modelo de red abierta con procesador y dos discos, basado en el Problema 5 del boletín del Tema 6.</descripcion>
+    <autor>CESI - Universidad de Córdoba</autor>
+    <unidadTiempo>s</unidadTiempo>
+    <fuente>Boletín Tema 6 CESI - Problema 5</fuente>
+  </metadatos>
+  <parametros>
+    <tasaLlegada>5</tasaLlegada>
+  </parametros>
+  <estaciones>
+    <estacion id="cpu" nombre="Procesador (CPU)">
+      <tipoServidor>unico</tipoServidor>
+      <numeroServidores>1</numeroServidores>
+      <razonVisita>9</razonVisita>
+      <tiempoServicio>0.012</tiempoServicio>
+    </estacion>
+    <estacion id="disco1" nombre="Disco 1">
+      <tipoServidor>unico</tipoServidor>
+      <numeroServidores>1</numeroServidores>
+      <razonVisita>5</razonVisita>
+      <tiempoServicio>0.025</tiempoServicio>
+    </estacion>
+    <estacion id="disco2" nombre="Disco 2">
+      <tipoServidor>unico</tipoServidor>
+      <numeroServidores>1</numeroServidores>
+      <razonVisita>3</razonVisita>
+      <tiempoServicio>0.03</tiempoServicio>
+    </estacion>
+  </estaciones>
+</redColas>
