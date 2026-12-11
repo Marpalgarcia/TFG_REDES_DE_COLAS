@@ -1,0 +1,27 @@
+# Dependencias
+node_modules/
+
+# Salida de compilación
+dist/
+dist-ssr/
+
+# Cobertura y caché de tests
+coverage/
+.vitest/
+
+# Archivos de entorno y logs
+.env
+.env.local
+.env.*.local
+*.log
+npm-debug.log*
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Material de referencia local (no subir PDFs al repositorio)
+*.pdf
