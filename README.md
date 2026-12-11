@@ -1,4 +1,4 @@
-# Simulador de Redes de Colas y Análisis Operacional (CESI – UCO)
+# Simulador de Redes de Colas y Análisis Operacional (UCO)
 
 Proyecto de Trabajo Fin de Grado (Grado en Ingeniería Informática, EPSC – Universidad de Córdoba) centrado en la simulación y evaluación del rendimiento de sistemas informáticos mediante **redes de colas** y **análisis operacional**, alineado con el Tema 6 de la asignatura *Configuración y Evaluación de Sistemas Informáticos* (CESI).
 
