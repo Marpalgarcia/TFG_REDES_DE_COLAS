@@ -28,9 +28,6 @@ TFG_REDES_DE_COLAS/
 ├── tsconfig.json
 └── vite.config.ts
 ```
-
-> El repositorio incluye además el material de referencia original de la asignatura (`ModeloAnterior.txt` con `solvenet.c`, diapositivas y boletines del Tema 6).
-
 ---
 
 ## Requisitos previos
@@ -66,11 +63,3 @@ npm run build
 ```
 
 ---
-
-## Estado actual (Fase 1)
-
-- [x] Inicialización del proyecto web en TypeScript con Vite y Vitest.
-- [x] Documentación de fundamentos teóricos de CESI y especificación del esquema XML.
-- [x] Modelos de datos en `src/models/` y firmas de funciones en `src/engine/`.
-- [x] Persistencia XML bidireccional (`toXML` / `fromXML`) con validación estricta y ejemplos en `examples/`.
-- [x] Batería de tests unitarios para la persistencia y validación XML.
