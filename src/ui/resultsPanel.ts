@@ -232,9 +232,9 @@ export function renderResultsPanel(
           <span class="kpi-hint">Cota opt.: ≤ ${formatNumber(closedRes!.limites.cotaProductividadX0, 4)} trab/s</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Trabajos dentro N₀</span>
+          <span class="kpi-label">Trabajos dentro N<sub>0</sub></span>
           <span class="kpi-value">${formatNumber(closedRes!.N0, 4)}</span>
-          <span class="kpi-hint">${closedRes!.Z > 0 ? `En reflexión N_Z = ${formatNumber(closedRes!.Nz, 3)}` : 'Red batch (Z = 0)'}</span>
+          <span class="kpi-hint">${closedRes!.Z > 0 ? `En reflexión N<sub>Z</sub> = ${formatNumber(closedRes!.Nz, 3)}` : 'Red batch (Z = 0)'}</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">Demanda total D / Xₘₐₓ</span>
@@ -334,7 +334,7 @@ export function renderResultsPanel(
           <p class="card-subtitle">
             ${
               result.tipo === 'abierta'
-                ? 'Red abierta monocase (equilibrio de flujo y colas M/M/1).'
+                ? 'Red abierta monoclase (equilibrio de flujo y colas M/M/1 o M/M/m).'
                 : `Red cerrada ${result.subtipo === 'batch' ? 'por lotes (batch)' : 'interactiva'} resuelta mediante MVA exacto.`
             }
           </p>

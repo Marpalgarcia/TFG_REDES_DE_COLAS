@@ -11,6 +11,32 @@ function parseOptionalNum(raw: string): number | undefined {
   return Number(trimmed);
 }
 
+function formatVariableLatex(variable: string): string {
+  const knownSystem: Record<string, string> = {
+    lambda0: '\\lambda_0',
+    X0: 'X_0',
+    R0: 'R_0',
+    N0: 'N_0',
+    NT: 'N_T',
+    Nz: 'N_Z',
+    A0: 'A_0',
+    C0: 'C_0',
+    T: 'T',
+    Z: 'Z',
+  };
+  if (knownSystem[variable]) {
+    return knownSystem[variable];
+  }
+  const match = /^([A-Za-z]+)_(.+)$/.exec(variable);
+  if (match) {
+    const [, sym, stId] = match;
+    const mappedSym = sym === 'lambda' ? '\\lambda' : sym;
+    const safeId = stId.replace(/[_\\{}#$%&^~]/g, '');
+    return `${mappedSym}_{\\text{${safeId}}}`;
+  }
+  return `\\text{${variable.replace(/[_\\{}#$%&^~]/g, '')}}`;
+}
+
 const PRESETS: Record<string, { label: string; input: OperationalSystemInput }> = {
   prob2: {
     label: 'Problema 2 (Monitorización 1h)',
@@ -199,7 +225,7 @@ export class OperationalLawsPanelController {
               (p, idx) => `
               <div class="formula-item">
                 <div class="formula-item-title">${idx + 1}. ${escapeHtml(p.ley)}</div>
-                <div class="formula-render">${renderMath(`${escapeHtml(p.variable)} = ${formatNumber(p.valor, 4)}`)}</div>
+                <div class="formula-render">${renderMath(`${formatVariableLatex(p.variable)} = ${formatNumber(p.valor, 4)}`)}</div>
                 <div class="formula-note"><code>${escapeHtml(p.formula)}</code></div>
               </div>
             `,
@@ -221,7 +247,7 @@ export class OperationalLawsPanelController {
         <div class="kpi-grid" style="margin-top: 0.75rem;">
           <div class="kpi-card"><span class="kpi-label">λ₀ / X₀</span><span class="kpi-value">${formatNumber(result.lambda0, 4)} / ${formatNumber(result.X0, 4)}</span></div>
           <div class="kpi-card"><span class="kpi-label">R₀ / N₀</span><span class="kpi-value">${formatNumber(result.R0, 4)} s / ${formatNumber(result.N0, 4)}</span></div>
-          <div class="kpi-card"><span class="kpi-label">N_T / N_Z</span><span class="kpi-value">${formatNumber(result.NT, 2)} / ${formatNumber(result.Nz, 3)}</span></div>
+          <div class="kpi-card"><span class="kpi-label">N<sub>T</sub> / N<sub>Z</sub></span><span class="kpi-value">${formatNumber(result.NT, 2)} / ${formatNumber(result.Nz, 3)}</span></div>
           ${
             st
               ? `

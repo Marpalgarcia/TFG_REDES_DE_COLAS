@@ -303,7 +303,7 @@ export class ChartsPanelController {
           <div>
             <h2 class="card-title">Curvas MVA y límites asintóticos (Red cerrada)</h2>
             <p class="card-subtitle">
-              Comparación del resultado exacto (MVA) frente a las asíntotas optimistas para n = 1…${maxJobs} trabajos${ntStar !== undefined ? ` · Punto teórico de saturación N_T* = ${formatNumber(ntStar, 2)}` : ''}.
+              Comparación del resultado exacto (MVA) frente a las asíntotas optimistas para n = 1…${maxJobs} trabajos${ntStar !== undefined ? ` · Punto teórico de saturación N<sub>T</sub>* = ${formatNumber(ntStar, 2)}` : ''}.
             </p>
           </div>
         </div>

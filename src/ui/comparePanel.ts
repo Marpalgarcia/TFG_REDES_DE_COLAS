@@ -64,8 +64,8 @@ export function buildComparisonMetrics(
 
   const rows: ComparisonRowMetric[] = [];
 
-  const r0A = resA.tipo === 'abierta' ? resA.R0 : resA.R0;
-  const r0B = resB.tipo === 'abierta' ? resB.R0 : resB.R0;
+  const r0A = resA.R0;
+  const r0B = resB.R0;
   const deltaR0 = calcPercentChange(r0A, r0B);
   const fmtR0 = formatDelta(deltaR0, true);
   rows.push({
@@ -93,7 +93,7 @@ export function buildComparisonMetrics(
   const deltaXmax = calcPercentChange(xmaxA, xmaxB);
   const fmtXmax = formatDelta(deltaXmax, false);
   rows.push({
-    label: 'Capacidad máxima Xₘₐₓ = 1/D_b',
+    label: 'Capacidad máxima Xₘₐₓ = 1/Dᵦ',
     valueA: xmaxA !== null ? `${formatNumber(xmaxA, 4)} trab/s` : '—',
     valueB: xmaxB !== null ? `${formatNumber(xmaxB, 4)} trab/s` : '—',
     deltaPercent: deltaXmax,
@@ -120,7 +120,7 @@ export function buildComparisonMetrics(
     const deltaNt = calcPercentChange(ntA, ntB);
     const fmtNt = formatDelta(deltaNt, false);
     rows.push({
-      label: 'Punto teórico de saturación N_T*',
+      label: 'Punto teórico de saturación Nₜ*',
       valueA: ntA !== null ? formatNumber(ntA, 2) : '—',
       valueB: ntB !== null ? formatNumber(ntB, 2) : '—',
       deltaPercent: deltaNt,
@@ -323,14 +323,16 @@ export class ComparePanelController {
       })
       .join('');
 
-    const necksA = evalA.result.limites.cuellosBotellaIds.join(', ') || '—';
-    const necksB = evalB.result.limites.cuellosBotellaIds.join(', ') || '—';
+    const namesA = new Map(evalA.network.estaciones.map((s) => [s.id, s.nombre]));
+    const namesB = new Map(evalB.network.estaciones.map((s) => [s.id, s.nombre]));
+    const necksA = evalA.result.limites.cuellosBotellaIds.map((id) => namesA.get(id) ?? id).join(', ') || '—';
+    const necksB = evalB.result.limites.cuellosBotellaIds.map((id) => namesB.get(id) ?? id).join(', ') || '—';
 
     host.innerHTML = `
       <div class="card-header">
         <div>
           <h3 class="card-title">Diferencia cuantitativa (Escenario A vs. Escenario B)</h3>
-          <p class="card-subtitle">Verde indica mejora (menor R₀/D o mayor X₀/Xₘₐₓ/N_T*).</p>
+          <p class="card-subtitle">Verde indica mejora (menor R₀/D o mayor X₀/Xₘₐₓ/N<sub>T</sub>*).</p>
         </div>
       </div>
       <div class="table-wrap">
