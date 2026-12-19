@@ -217,7 +217,6 @@ export class ComparePanelController {
           {
             title: 'Escenario B (Alternativo)',
             compact: true,
-            showExamples: false,
             showUnitSelector: false,
           },
         );
@@ -393,7 +392,7 @@ export class ComparePanelController {
       host.innerHTML = `
         <div class="card-header">
           <div>
-            <h3 class="card-title">Gráficas superpuestas (Red abierta: A vs. B)</h3>
+            <h3 class="card-title">Gráficas superpuestas (A vs. B)</h3>
             <p class="card-subtitle">Comparación de curvas R₀(λ₀) y capacidad máxima.</p>
           </div>
         </div>
@@ -475,7 +474,7 @@ export class ComparePanelController {
       host.innerHTML = `
         <div class="card-header">
           <div>
-            <h3 class="card-title">Gráficas superpuestas (Red cerrada: A vs. B)</h3>
+            <h3 class="card-title">Gráficas superpuestas (A vs. B)</h3>
             <p class="card-subtitle">Evolución exacta MVA para n = 1…${maxJobs} trabajos.</p>
           </div>
         </div>

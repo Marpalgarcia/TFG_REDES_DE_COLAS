@@ -84,7 +84,7 @@ export class ChartsPanelController {
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Gráficas de comportamiento y saturación (Red abierta)</h2>
+            <h2 class="card-title">Gráficas de comportamiento y saturación</h2>
             <p class="card-subtitle">
               Evolución de R₀(λ₀) y X₀(λ₀) frente a la cota mínima D = ${formatTime(result.demandaTotalD, unit)} y la asíntota de saturación λₘₐₓ = ${lambdaMax !== null ? `${formatNumber(lambdaMax, 3)} trab/s` : '∞'}.
             </p>
@@ -301,7 +301,7 @@ export class ChartsPanelController {
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Curvas MVA y límites asintóticos (Red cerrada)</h2>
+            <h2 class="card-title">Curvas MVA y límites asintóticos</h2>
             <p class="card-subtitle">
               Comparación del resultado exacto (MVA) frente a las asíntotas optimistas para n = 1…${maxJobs} trabajos${ntStar !== undefined ? ` · Punto teórico de saturación N<sub>T</sub>* = ${formatNumber(ntStar, 2)}` : ''}.
             </p>

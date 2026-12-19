@@ -1,4 +1,4 @@
-import type { QueueingNetwork, ServerType, TimeUnit } from '../models/index.ts';
+import type { QueueingNetwork, TimeUnit } from '../models/index.ts';
 import {
   escapeHtml,
   inputValueToSeconds,
@@ -17,11 +17,15 @@ export interface NetworkFormCallbacks {
   onLoadExample?: (key: ExampleKey) => void;
 }
 
+export type StationInputMode = 'vs' | 'demand';
+
 export interface NetworkFormOptions {
   title?: string;
+  subtitle?: string;
   compact?: boolean;
-  showExamples?: boolean;
   showUnitSelector?: boolean;
+  showClearButton?: boolean;
+  onClear?: () => void;
 }
 
 function getCurrentMode(
@@ -46,6 +50,7 @@ export class NetworkFormController {
   private readonly options: NetworkFormOptions;
   private currentNetwork: QueueingNetwork | null = null;
   private currentUnit: TimeUnit = 's';
+  private stationInputMode: StationInputMode = 'vs';
   private isEditingInternally = false;
 
   constructor(
@@ -58,17 +63,24 @@ export class NetworkFormController {
     this.options = options;
   }
 
-  public update(evaluation: ScenarioEvaluation, unit: TimeUnit): void {
+  public setStationInputMode(mode: StationInputMode): void {
+    this.stationInputMode = mode;
+    if (this.currentNetwork) {
+      this.render(this.currentNetwork, [], this.currentUnit);
+    }
+  }
+
+  public update(evaluation: ScenarioEvaluation, unit: TimeUnit, isEmpty = false): void {
     const unitChanged = unit !== this.currentUnit;
     this.currentNetwork = evaluation.network;
     this.currentUnit = unit;
 
     if (this.isEditingInternally && !unitChanged) {
-      this.updateValidationBox(evaluation.errors);
+      this.updateValidationBox(isEmpty ? [] : evaluation.errors);
       return;
     }
 
-    this.render(evaluation.network, evaluation.errors, unit);
+    this.render(evaluation.network, isEmpty ? [] : evaluation.errors, unit);
   }
 
   private updateValidationBox(errors: string[]): void {
@@ -94,10 +106,12 @@ export class NetworkFormController {
 
   private render(network: QueueingNetwork, errors: string[], unit: TimeUnit): void {
     const mode = getCurrentMode(network);
-    const title = this.options.title ?? 'Configuración de la red';
-    const showExamples = this.options.showExamples ?? true;
+    const title = this.options.title ?? 'Modo libre / probar tu red';
+    const subtitle =
+      this.options.subtitle ?? 'Introduce tus propios parámetros y dispositivos con cálculo instantáneo.';
     const showUnitSelector = this.options.showUnitSelector ?? true;
     const compact = this.options.compact ?? false;
+    const isDemandMode = this.stationInputMode === 'demand';
 
     const modelName = network.metadatos?.nombre ?? '';
 
@@ -153,11 +167,14 @@ export class NetworkFormController {
 
     const stationsRows = network.estaciones
       .map((st, idx) => {
-        const isDelay = st.tipoServidor === 'retardo';
-        const isUnique = st.tipoServidor === 'unico';
         const siDisplay = Number.isFinite(st.tiempoServicio)
           ? secondsToInputValue(st.tiempoServicio, unit)
           : '';
+        const diValue =
+          Number.isFinite(st.razonVisita) && Number.isFinite(st.tiempoServicio)
+            ? secondsToInputValue(st.razonVisita * st.tiempoServicio, unit)
+            : '';
+
         return `
           <tr data-station-idx="${idx}">
             <td>
@@ -165,58 +182,54 @@ export class NetworkFormController {
                 class="input"
                 type="text"
                 data-st-field="nombre"
+                placeholder="Ej. CPU"
                 aria-label="Nombre de estación ${idx + 1}"
                 value="${escapeHtml(st.nombre)}"
               />
             </td>
             ${
-              compact
-                ? ''
+              isDemandMode
+                ? `
+              <td>
+                <input
+                  class="input input-num"
+                  type="number"
+                  step="any"
+                  min="0"
+                  data-st-field="demanda"
+                  placeholder="Ej. 0.2"
+                  aria-label="Demanda de servicio ${idx + 1}"
+                  value="${diValue}"
+                />
+              </td>
+            `
                 : `
               <td>
-                <select class="select" data-st-field="tipoServidor" aria-label="Tipo de servidor ${idx + 1}">
-                  <option value="unico" ${st.tipoServidor === 'unico' ? 'selected' : ''}>1 servidor</option>
-                  <option value="multiservidor" ${st.tipoServidor === 'multiservidor' ? 'selected' : ''}>Multiservidor</option>
-                  <option value="retardo" ${st.tipoServidor === 'retardo' ? 'selected' : ''}>Retardo (∞)</option>
-                </select>
+                <input
+                  class="input input-num"
+                  type="number"
+                  step="any"
+                  min="0"
+                  data-st-field="razonVisita"
+                  placeholder="Ej. 10"
+                  aria-label="Razón de visita ${idx + 1}"
+                  value="${Number.isFinite(st.razonVisita) ? st.razonVisita : ''}"
+                />
               </td>
               <td>
                 <input
                   class="input input-num"
                   type="number"
-                  step="1"
-                  min="${st.tipoServidor === 'multiservidor' ? 2 : 1}"
-                  data-st-field="numeroServidores"
-                  aria-label="Número de servidores ${idx + 1}"
-                  ${isUnique || isDelay ? 'disabled' : ''}
-                  value="${isDelay ? 1 : st.numeroServidores}"
-                  title="${isDelay ? 'Infinitos servidores' : ''}"
+                  step="any"
+                  min="0"
+                  data-st-field="tiempoServicio"
+                  placeholder="Ej. 0.01"
+                  aria-label="Tiempo de servicio ${idx + 1}"
+                  value="${siDisplay}"
                 />
               </td>
             `
             }
-            <td>
-              <input
-                class="input input-num"
-                type="number"
-                step="any"
-                min="0"
-                data-st-field="razonVisita"
-                aria-label="Razón de visita ${idx + 1}"
-                value="${Number.isFinite(st.razonVisita) ? st.razonVisita : ''}"
-              />
-            </td>
-            <td>
-              <input
-                class="input input-num"
-                type="number"
-                step="any"
-                min="0"
-                data-st-field="tiempoServicio"
-                aria-label="Tiempo de servicio ${idx + 1}"
-                value="${siDisplay}"
-              />
-            </td>
             <td>
               <button
                 type="button"
@@ -239,39 +252,31 @@ export class NetworkFormController {
         <div class="card-header">
           <div>
             <h2 class="card-title">${escapeHtml(title)}</h2>
-            <p class="card-subtitle">Edita parámetros y dispositivos con cálculo instantáneo.</p>
+            <p class="card-subtitle">${escapeHtml(subtitle)}</p>
           </div>
-          ${
-            showUnitSelector
-              ? `
-            <div class="field" style="min-width: 115px;">
-              <label class="field-label" for="unit-selector">Unidad S<sub>i</sub> / Z</label>
-              <select id="unit-selector" class="select" data-action="unit-select">
-                <option value="s" ${unit === 's' ? 'selected' : ''}>Segundos (s)</option>
-                <option value="ms" ${unit === 'ms' ? 'selected' : ''}>Milisegundos (ms)</option>
-              </select>
-            </div>
-          `
-              : ''
-          }
+          <div style="display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap;">
+            ${
+              showUnitSelector
+                ? `
+              <div class="field" style="min-width: 155px;">
+                <label class="field-label" for="unit-selector">Unidad S<sub>i</sub> / D<sub>i</sub> / Z</label>
+                <select id="unit-selector" class="select" data-action="unit-select">
+                  <option value="s" ${unit === 's' ? 'selected' : ''}>Segundos (s)</option>
+                  <option value="ms" ${unit === 'ms' ? 'selected' : ''}>Milisegundos (ms)</option>
+                </select>
+              </div>
+            `
+                : ''
+            }
+            ${
+              this.options.showClearButton
+                ? `<button type="button" class="btn btn-sm" data-action="clear-network" title="Vaciar todos los campos">Limpiar</button>`
+                : ''
+            }
+          </div>
         </div>
 
         <div class="form-section">
-          ${
-            showExamples
-              ? `
-            <div class="example-pills">
-              <span class="pill-label">Ejemplos CESI:</span>
-              <button type="button" class="btn btn-sm" data-action="load-example" data-example="abierta">
-                Red abierta (Prob. 5)
-              </button>
-              <button type="button" class="btn btn-sm" data-action="load-example" data-example="cerrada">
-                Red cerrada interactiva (solvenet)
-              </button>
-            </div>
-          `
-              : ''
-          }
 
           ${
             compact
@@ -313,18 +318,31 @@ export class NetworkFormController {
           <div class="field">
             <div class="card-header" style="margin-bottom: 0.35rem;">
               <span class="field-label">Estaciones de servicio (${network.estaciones.length})</span>
-              <button type="button" class="btn btn-sm btn-primary" data-action="add-station">
-                + Añadir estación
-              </button>
+              <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                <div class="segmented-control segmented-compact" role="group" aria-label="Modo de entrada por estación">
+                  <button type="button" class="segmented-btn ${!isDemandMode ? 'is-active' : ''}" data-action="set-station-mode" data-st-mode="vs">
+                    Por V<sub>i</sub> y S<sub>i</sub>
+                  </button>
+                  <button type="button" class="segmented-btn ${isDemandMode ? 'is-active' : ''}" data-action="set-station-mode" data-st-mode="demand">
+                    Por Demanda D<sub>i</sub>
+                  </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" data-action="add-station">
+                  + Añadir estación
+                </button>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>Dispositivo</th>
-                    ${compact ? '' : '<th>Tipo</th><th class="num-cell">Serv.</th>'}
-                    <th class="num-cell">Visitas V<sub>i</sub></th>
-                    <th class="num-cell">Servicio S<sub>i</sub> (${unit})</th>
+                    ${
+                      isDemandMode
+                        ? `<th class="num-cell" title="Demanda total de servicio D_i = V_i · S_i por trabajo">Demanda D<sub>i</sub> (${unit})</th>`
+                        : `<th class="num-cell" title="Razón de visita V_i (adimensional: número medio de visitas por trabajo; no es un tiempo)">Visitas V<sub>i</sub></th>
+                           <th class="num-cell" title="Tiempo medio de servicio S_i por cada visita al dispositivo">Tiempo servicio S<sub>i</sub> (${unit})</th>`
+                    }
                     <th></th>
                   </tr>
                 </thead>
@@ -333,6 +351,9 @@ export class NetworkFormController {
                 </tbody>
               </table>
             </div>
+            <p class="field-hint">
+              Notación CESI: <strong>V<sub>i</sub></strong> es la razón de visitas (adimensional, no es un tiempo), <strong>S<sub>i</sub></strong> el tiempo de servicio por visita y <strong>D<sub>i</sub> = V<sub>i</sub> · S<sub>i</sub></strong> la demanda total.
+            </p>
           </div>
 
           <div class="alert alert-danger" data-role="validation-box" style="display: none;"></div>
@@ -345,11 +366,19 @@ export class NetworkFormController {
   }
 
   private bindEvents(): void {
-    this.container.querySelectorAll<HTMLButtonElement>('[data-action="load-example"]').forEach((btn) => {
+    const clearBtn = this.container.querySelector<HTMLButtonElement>('[data-action="clear-network"]');
+    if (clearBtn && this.options.onClear) {
+      clearBtn.addEventListener('click', () => this.options.onClear?.());
+    }
+
+    this.container.querySelectorAll<HTMLButtonElement>('[data-action="set-station-mode"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const key = btn.dataset.example as ExampleKey | undefined;
-        if (key && this.callbacks.onLoadExample) {
-          this.callbacks.onLoadExample(key);
+        const stMode = btn.dataset.stMode as StationInputMode | undefined;
+        if (stMode && stMode !== this.stationInputMode) {
+          this.stationInputMode = stMode;
+          if (this.currentNetwork) {
+            this.render(this.currentNetwork, [], this.currentUnit);
+          }
         }
       });
     });
@@ -446,24 +475,15 @@ export class NetworkFormController {
             return;
           }
 
-          if (field === 'tipoServidor') {
-            const newType = (el as HTMLSelectElement).value as ServerType;
-            station.tipoServidor = newType;
-            if (newType === 'unico' || newType === 'retardo') {
-              station.numeroServidores = 1;
-            } else if (station.numeroServidores < 2) {
-              station.numeroServidores = 2;
-            }
-            this.emitNetworkUpdate(next, false);
-            return;
-          }
-
           const val = sanitizeRawNumber((el as HTMLInputElement).value);
-          if (field === 'numeroServidores') {
-            station.numeroServidores = val;
-          } else if (field === 'razonVisita') {
+          if (field === 'razonVisita') {
             station.razonVisita = val;
           } else if (field === 'tiempoServicio') {
+            station.tiempoServicio = Number.isFinite(val)
+              ? inputValueToSeconds(val, this.currentUnit)
+              : val;
+          } else if (field === 'demanda') {
+            station.razonVisita = 1;
             station.tiempoServicio = Number.isFinite(val)
               ? inputValueToSeconds(val, this.currentUnit)
               : val;

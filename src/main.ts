@@ -114,11 +114,6 @@ function mountApp(root: HTMLElement): void {
           <div data-slot="operational-laws-panel"></div>
         </section>
       </main>
-
-      <footer class="app-footer">
-        TFG · Diseño y desarrollo de una aplicación web interactiva para la simulación de redes de colas ·
-        Configuración y Evaluación de Sistemas Informáticos (CESI) · Ejecución 100 % local en el navegador
-      </footer>
     </div>
   `;
 

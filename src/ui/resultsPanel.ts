@@ -244,7 +244,7 @@ export function renderResultsPanel(
         <div class="kpi-card">
           <span class="kpi-label">Saturación teórica N<sub>T</sub>*</span>
           <span class="kpi-value">${closedRes!.limites.puntoSaturacionNtStar !== undefined ? formatNumber(closedRes!.limites.puntoSaturacionNtStar, 2) : '—'}</span>
-          <span class="kpi-hint">${closedRes!.limites.puntoSaturacionEntero !== undefined ? `Techo (solvenet): ${closedRes!.limites.puntoSaturacionEntero} · Cuello: ${escapeHtml(bottleneckLabel)}` : escapeHtml(bottleneckLabel)}</span>
+          <span class="kpi-hint">${closedRes!.limites.puntoSaturacionEntero !== undefined ? `Techo entero: ${closedRes!.limites.puntoSaturacionEntero} · Cuello: ${escapeHtml(bottleneckLabel)}` : escapeHtml(bottleneckLabel)}</span>
         </div>
       </div>
     `;
