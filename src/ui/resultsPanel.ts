@@ -1,4 +1,4 @@
-import type { ClosedNetworkResult, OpenNetworkResult, TimeUnit } from '../models/index.ts';
+import type { BulletinProblem, ClosedNetworkResult, OpenNetworkResult, TimeUnit } from '../models/index.ts';
 import {
   escapeHtml,
   formatNumber,
@@ -153,8 +153,23 @@ export function renderResultsPanel(
   unit: TimeUnit,
   activeSubTab: ResultsSubTab,
   onSubTabChange: (tab: ResultsSubTab) => void,
+  activeProblem: BulletinProblem | null = null,
 ): void {
-  const { network, result, errors } = evaluation;
+  const { network, result, errors, isEmpty } = evaluation;
+
+  if (isEmpty) {
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Resultados del análisis</h2>
+            <p class="card-subtitle">Introduce tu red en el modo libre o selecciona un problema resuelto del boletín.</p>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   if (!result || errors.length > 0) {
     container.innerHTML = `
@@ -295,8 +310,34 @@ export function renderResultsPanel(
     .join('');
 
   let bodyHtml = '';
+  const fixedDataHtml =
+    activeProblem?.datosEnunciado && activeProblem.datosEnunciado.length > 0
+      ? `
+      <div class="given-data-box" aria-label="Datos fijos del enunciado">
+        <div class="given-data-header">
+          <strong>Datos fijos del enunciado (Problema ${activeProblem.numero})</strong>
+          <span class="badge badge-neutral">Dato del enunciado</span>
+        </div>
+        <div class="given-data-grid">
+          ${activeProblem.datosEnunciado
+            .map(
+              (d) => `
+            <div class="given-data-item">
+              <span class="given-data-label">${escapeHtml(d.etiqueta)}</span>
+              <span class="given-data-value">${escapeHtml(d.valor)}</span>
+              ${d.nota ? `<span class="given-data-note">${escapeHtml(d.nota)}</span>` : ''}
+            </div>
+          `,
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+      : '';
+
   if (effectiveSubTab === 'resumen') {
     bodyHtml = `
+      ${fixedDataHtml}
       ${kpisHtml}
       <div class="table-wrap" style="margin-top: 1rem;">
         <table class="data-table">

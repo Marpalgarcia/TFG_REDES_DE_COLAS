@@ -1,6 +1,8 @@
 import 'katex/dist/katex.min.css';
 import './styles/main.css';
 
+import { BULLETIN_PROBLEMS } from './data/bulletinProblems.ts';
+import { BulletinPanelController } from './ui/bulletinPanel.ts';
 import { renderCentralServerSvg } from './ui/centralServerSvg.ts';
 import { ChartsPanelController } from './ui/chartsPanel.ts';
 import { ComparePanelController } from './ui/comparePanel.ts';
@@ -19,7 +21,7 @@ export * from './engine/index.ts';
  * Monta la aplicación web interactiva sobre el contenedor raíz `#app`.
  */
 function mountApp(root: HTMLElement): void {
-  const store = createAppStore('abierta');
+  const store = createAppStore('empty');
 
   root.innerHTML = `
     <div class="app-shell">
@@ -97,7 +99,10 @@ function mountApp(root: HTMLElement): void {
 
         <section data-view="simulador" class="stack-col" aria-label="Simulador principal de red de colas">
           <div class="workspace-grid">
-            <div class="stack-col" data-slot="network-form"></div>
+            <div class="stack-col">
+              <div data-slot="bulletin-panel"></div>
+              <div data-slot="network-form"></div>
+            </div>
             <div class="stack-col">
               <div data-slot="central-server-svg"></div>
               <div data-slot="results-panel"></div>
@@ -129,6 +134,7 @@ function mountApp(root: HTMLElement): void {
   const compareView = root.querySelector<HTMLElement>('[data-view="comparar"]');
   const lawsView = root.querySelector<HTMLElement>('[data-view="leyes"]');
 
+  const bulletinHost = root.querySelector<HTMLElement>('[data-slot="bulletin-panel"]');
   const formHost = root.querySelector<HTMLElement>('[data-slot="network-form"]');
   const svgHost = root.querySelector<HTMLElement>('[data-slot="central-server-svg"]');
   const resultsHost = root.querySelector<HTMLElement>('[data-slot="results-panel"]');
@@ -137,6 +143,7 @@ function mountApp(root: HTMLElement): void {
   const lawsHost = root.querySelector<HTMLElement>('[data-slot="operational-laws-panel"]');
 
   if (
+    !bulletinHost ||
     !formHost ||
     !svgHost ||
     !resultsHost ||
@@ -150,10 +157,29 @@ function mountApp(root: HTMLElement): void {
     return;
   }
 
-  const formController = new NetworkFormController(formHost, {
-    onNetworkChange: (network) => store.setScenarioANetwork(network),
-    onUnitChange: (unit) => store.setDisplayUnit(unit),
-    onLoadExample: (key) => store.loadExampleIntoA(key),
+  const formController = new NetworkFormController(
+    formHost,
+    {
+      onNetworkChange: (network) => store.setScenarioANetwork(network),
+      onUnitChange: (unit) => store.setDisplayUnit(unit),
+    },
+    {
+      title: 'Bloque 2 · Modo libre / probar tu red',
+      subtitle: 'Introduce los parámetros de tu propia red con cálculo instantáneo.',
+      showClearButton: true,
+      onClear: () => {
+        formController.setStationInputMode('vs');
+        store.resetSimulatorToEmpty();
+      },
+    },
+  );
+
+  const bulletinController = new BulletinPanelController(bulletinHost, {
+    onLoadProblem: (num, targetTab) => {
+      const prob = BULLETIN_PROBLEMS.find((p) => p.numero === num);
+      formController.setStationInputMode(prob?.usaModoDemanda ? 'demand' : 'vs');
+      store.loadBulletinProblem(num, targetTab);
+    },
   });
 
   const chartsController = new ChartsPanelController(chartsHost);
@@ -217,7 +243,8 @@ function mountApp(root: HTMLElement): void {
     }
 
     if (state.activeTab === 'simulador') {
-      formController.update(state.scenarioA, state.displayUnit);
+      bulletinController.update(state.activeProblem);
+      formController.update(state.scenarioA, state.displayUnit, state.scenarioA.isEmpty ?? false);
       renderCentralServerSvg(svgHost, state.scenarioA, state.displayUnit);
       renderResultsPanel(
         resultsHost,
@@ -225,6 +252,7 @@ function mountApp(root: HTMLElement): void {
         state.displayUnit,
         state.resultsSubTab,
         (subTab) => store.setResultsSubTab(subTab),
+        state.activeProblem,
       );
       chartsController.update(state.scenarioA, state.displayUnit);
     } else if (state.activeTab === 'comparar') {

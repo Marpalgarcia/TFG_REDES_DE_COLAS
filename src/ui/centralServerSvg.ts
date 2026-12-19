@@ -96,7 +96,21 @@ export function renderCentralServerSvg(
   evaluation: ScenarioEvaluation,
   unit: TimeUnit,
 ): void {
-  const { network, result, errors } = evaluation;
+  const { network, result, errors, isEmpty } = evaluation;
+
+  if (isEmpty) {
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Diagrama del Modelo de Servidor Central</h2>
+            <p class="card-subtitle">Introduce los parámetros de tu red o carga un problema del boletín para generar el diagrama.</p>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   if (!result || errors.length > 0) {
     container.innerHTML = `

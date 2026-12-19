@@ -33,7 +33,21 @@ export class ChartsPanelController {
   public update(evaluation: ScenarioEvaluation, unit: TimeUnit): void {
     this.destroy();
 
-    const { network, result, errors } = evaluation;
+    const { network, result, errors, isEmpty } = evaluation;
+    if (isEmpty) {
+      this.container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Gráficas de comportamiento y saturación</h2>
+              <p class="card-subtitle">Las curvas asintóticas y de saturación aparecerán al completar una red válida.</p>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     if (!result || errors.length > 0) {
       this.container.innerHTML = `
         <div class="card">
