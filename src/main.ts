@@ -186,7 +186,9 @@ function mountApp(root: HTMLElement): void {
 
   const compareController = new ComparePanelController(compareHost, {
     onDuplicate: () => store.duplicateAToB(),
+    onScenarioAChange: (network) => store.setScenarioANetwork(network),
     onScenarioBChange: (network) => store.setScenarioBNetwork(network),
+    onLoadComparativeProblem: (num) => store.loadBulletinProblem(num, 'comparar'),
   });
 
   const lawsController = new OperationalLawsPanelController(lawsHost, (input) => {

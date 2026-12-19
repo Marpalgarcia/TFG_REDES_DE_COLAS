@@ -22,6 +22,7 @@ export type StationInputMode = 'vs' | 'demand';
 export interface NetworkFormOptions {
   title?: string;
   subtitle?: string;
+  idPrefix?: string;
   compact?: boolean;
   showUnitSelector?: boolean;
   showClearButton?: boolean;
@@ -111,6 +112,7 @@ export class NetworkFormController {
       this.options.subtitle ?? 'Introduce tus propios parámetros y dispositivos con cálculo instantáneo.';
     const showUnitSelector = this.options.showUnitSelector ?? true;
     const compact = this.options.compact ?? false;
+    const prefix = this.options.idPrefix ?? (compact ? 'cmp-' : '');
     const isDemandMode = this.stationInputMode === 'demand';
 
     const modelName = network.metadatos?.nombre ?? '';
@@ -119,11 +121,11 @@ export class NetworkFormController {
       network.tipo === 'abierta'
         ? `
           <div class="field">
-            <label class="field-label" for="${compact ? 'cmp-' : ''}input-lambda0">
+            <label class="field-label" for="${prefix}input-lambda0">
               Tasa de llegada externa λ₀ (trab/s)
             </label>
             <input
-              id="${compact ? 'cmp-' : ''}input-lambda0"
+              id="${prefix}input-lambda0"
               class="input input-num"
               type="number"
               step="any"
@@ -135,11 +137,11 @@ export class NetworkFormController {
         `
         : `
           <div class="field">
-            <label class="field-label" for="${compact ? 'cmp-' : ''}input-nt">
+            <label class="field-label" for="${prefix}input-nt">
               Trabajos en la red N<sub>T</sub>
             </label>
             <input
-              id="${compact ? 'cmp-' : ''}input-nt"
+              id="${prefix}input-nt"
               class="input input-num"
               type="number"
               step="1"
@@ -149,11 +151,11 @@ export class NetworkFormController {
             />
           </div>
           <div class="field">
-            <label class="field-label" for="${compact ? 'cmp-' : ''}input-z">
+            <label class="field-label" for="${prefix}input-z">
               Tiempo de reflexión Z (${unit})
             </label>
             <input
-              id="${compact ? 'cmp-' : ''}input-z"
+              id="${prefix}input-z"
               class="input input-num"
               type="number"
               step="any"

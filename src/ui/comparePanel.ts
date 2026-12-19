@@ -1,12 +1,13 @@
 import Chart from 'chart.js/auto';
+import { BULLETIN_PROBLEMS } from '../data/bulletinProblems.ts';
 import {
   generateOpenAsymptoticSeries,
   solveClosedNetworkMVA,
 } from '../engine/index.ts';
-import type { TimeUnit } from '../models/index.ts';
+import type { QueueingNetwork, TimeUnit } from '../models/index.ts';
 import { escapeHtml, formatNumber, formatTime } from './mathFormat.ts';
 import { NetworkFormController } from './networkForm.ts';
-import type { ScenarioEvaluation } from './state.ts';
+import { type ScenarioEvaluation, cloneNetwork } from './state.ts';
 
 export interface ComparisonRowMetric {
   label: string;
@@ -138,21 +139,29 @@ export function buildComparisonMetrics(
 export class ComparePanelController {
   private readonly container: HTMLElement;
   private readonly onDuplicate: () => void;
-  private readonly onScenarioBChange: (network: ScenarioEvaluation['network']) => void;
+  private readonly onScenarioAChange: (network: QueueingNetwork) => void;
+  private readonly onScenarioBChange: (network: QueueingNetwork) => void;
+  private readonly onLoadComparativeProblem: (problemNumber: number) => void;
+  private formAController: NetworkFormController | null = null;
   private formBController: NetworkFormController | null = null;
   private charts: Chart[] = [];
   private isMounted = false;
+  private latestEvalB: ScenarioEvaluation | null = null;
 
   constructor(
     container: HTMLElement,
     callbacks: {
       onDuplicate: () => void;
-      onScenarioBChange: (network: ScenarioEvaluation['network']) => void;
+      onScenarioAChange: (network: QueueingNetwork) => void;
+      onScenarioBChange: (network: QueueingNetwork) => void;
+      onLoadComparativeProblem: (problemNumber: number) => void;
     },
   ) {
     this.container = container;
     this.onDuplicate = callbacks.onDuplicate;
+    this.onScenarioAChange = callbacks.onScenarioAChange;
     this.onScenarioBChange = callbacks.onScenarioBChange;
+    this.onLoadComparativeProblem = callbacks.onLoadComparativeProblem;
   }
 
   public destroy(): void {
@@ -160,6 +169,7 @@ export class ComparePanelController {
       ch.destroy();
     }
     this.charts = [];
+    this.formAController = null;
     this.formBController = null;
     this.isMounted = false;
   }
@@ -169,6 +179,7 @@ export class ComparePanelController {
     evalB: ScenarioEvaluation | null,
     unit: TimeUnit,
   ): void {
+    this.latestEvalB = evalB;
     if (!evalB) {
       this.destroy();
       this.container.innerHTML = `
@@ -176,7 +187,7 @@ export class ComparePanelController {
           <div class="card-header">
             <div>
               <h2 class="card-title">Modo Comparar (Escenario A vs. Escenario B)</h2>
-              <p class="card-subtitle">Duplica tu escenario actual para evaluar mejoras (CPU más rápida, equilibrado de discos, etc.).</p>
+              <p class="card-subtitle">Duplica tu escenario actual o carga una comparativa del boletín para analizar mejoras.</p>
             </div>
             <button type="button" class="btn btn-primary" data-action="dup-a-b">Duplicar Escenario A como B</button>
           </div>
@@ -186,6 +197,8 @@ export class ComparePanelController {
       return;
     }
 
+    const comparativeProblems = BULLETIN_PROBLEMS.filter((p) => p.redComparadaB !== undefined);
+
     if (!this.isMounted) {
       this.container.innerHTML = `
         <div class="stack-col">
@@ -193,14 +206,31 @@ export class ComparePanelController {
             <div class="card-header">
               <div>
                 <h2 class="card-title">Comparativa Escenario A vs. Escenario B</h2>
-                <p class="card-subtitle">Modifica el Escenario B para analizar el impacto de mejoras hardware o reparto de carga.</p>
+                <p class="card-subtitle">Edita libremente cualquier parámetro en A o B (carga, reflexión Z, visitas, tiempos de servicio o estaciones) o aplica ajustes rápidos.</p>
               </div>
-              <button type="button" class="btn btn-primary" data-action="dup-a-b">Restaurar B desde A</button>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                <select class="select" style="min-width: 240px;" data-action="load-cmp-problem" aria-label="Cargar comparativa del boletín">
+                  <option value="">— Cargar comparativa del boletín —</option>
+                  ${comparativeProblems
+                    .map(
+                      (p) =>
+                        `<option value="${p.numero}">Prob. ${p.numero} · ${escapeHtml(p.titulo)}</option>`,
+                    )
+                    .join('')}
+                </select>
+                <button type="button" class="btn btn-primary" data-action="dup-a-b">Copiar A → B</button>
+              </div>
+            </div>
+            <div class="example-pills" style="margin-top:0.25rem;">
+              <span class="pill-label">Ajustes rápidos sobre B:</span>
+              <button type="button" class="btn btn-sm" data-quick-b="double-bottleneck">Acelerar cuello ×2</button>
+              <button type="button" class="btn btn-sm" data-quick-b="balance-disks">Equilibrar discos (V<sub>i</sub>)</button>
+              <button type="button" class="btn btn-sm" data-quick-b="scale-load-150">Subir carga +50 %</button>
             </div>
           </div>
 
           <div class="compare-grid">
-            <div class="card" data-slot="summary-a"></div>
+            <div data-slot="form-a"></div>
             <div data-slot="form-b"></div>
           </div>
 
@@ -209,13 +239,45 @@ export class ComparePanelController {
         </div>
       `;
       this.container.querySelector('[data-action="dup-a-b"]')?.addEventListener('click', this.onDuplicate);
+
+      const cmpSelect = this.container.querySelector<HTMLSelectElement>('[data-action="load-cmp-problem"]');
+      cmpSelect?.addEventListener('change', () => {
+        const num = Number(cmpSelect.value);
+        if (Number.isFinite(num) && num > 0) {
+          this.onLoadComparativeProblem(num);
+        }
+      });
+
+      this.container.querySelectorAll<HTMLButtonElement>('[data-quick-b]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.quickB;
+          if (action) this.applyQuickTransformToB(action);
+        });
+      });
+
+      const formAHost = this.container.querySelector<HTMLElement>('[data-slot="form-a"]');
       const formBHost = this.container.querySelector<HTMLElement>('[data-slot="form-b"]');
+      if (formAHost) {
+        this.formAController = new NetworkFormController(
+          formAHost,
+          { onNetworkChange: this.onScenarioAChange },
+          {
+            title: 'Escenario A (Base)',
+            subtitle: 'Configuración de referencia (editable).',
+            idPrefix: 'cmp-a-',
+            compact: true,
+            showUnitSelector: false,
+          },
+        );
+      }
       if (formBHost) {
         this.formBController = new NetworkFormController(
           formBHost,
           { onNetworkChange: this.onScenarioBChange },
           {
             title: 'Escenario B (Alternativo)',
+            subtitle: 'Modifica carga, Z, visitas, servicio o estaciones.',
+            idPrefix: 'cmp-b-',
             compact: true,
             showUnitSelector: false,
           },
@@ -224,14 +286,11 @@ export class ComparePanelController {
       this.isMounted = true;
     }
 
-    const summaryAHost = this.container.querySelector<HTMLElement>('[data-slot="summary-a"]');
     const tableHost = this.container.querySelector<HTMLElement>('[data-slot="comparison-table"]');
     const chartsHost = this.container.querySelector<HTMLElement>('[data-slot="comparison-charts"]');
 
-    if (summaryAHost) {
-      this.renderScenarioASummary(summaryAHost, evalA, unit);
-    }
-    this.formBController?.update(evalB, unit);
+    this.formAController?.update(evalA, unit, evalA.isEmpty ?? false);
+    this.formBController?.update(evalB, unit, evalB.isEmpty ?? false);
     if (tableHost) {
       this.renderComparisonTable(tableHost, evalA, evalB, unit);
     }
@@ -240,52 +299,46 @@ export class ComparePanelController {
     }
   }
 
-  private renderScenarioASummary(
-    host: HTMLElement,
-    evalA: ScenarioEvaluation,
-    unit: TimeUnit,
-  ): void {
-    const net = evalA.network;
-    const rows = net.estaciones
-      .map(
-        (st) => `
-        <tr>
-          <td>${escapeHtml(st.nombre)}</td>
-          <td class="num-cell">${formatNumber(st.razonVisita, 2)}</td>
-          <td class="num-cell">${formatTime(st.tiempoServicio, unit)}</td>
-          <td class="num-cell">${formatTime(st.razonVisita * st.tiempoServicio, unit)}</td>
-        </tr>
-      `,
-      )
-      .join('');
+  private applyQuickTransformToB(action: string): void {
+    const evalB = this.latestEvalB;
+    if (!evalB || evalB.isEmpty) return;
+    const next = cloneNetwork(evalB.network);
 
-    const paramSummary =
-      net.tipo === 'abierta'
-        ? `Red abierta · λ₀ = ${formatNumber(net.parametros.tasaLlegada, 3)} trab/s`
-        : `Red cerrada (${net.parametros.subtipo}) · N_T = ${net.parametros.numeroTrabajos} · Z = ${formatTime(net.parametros.tiempoReflexion, unit)}`;
+    if (action === 'double-bottleneck' && evalB.result) {
+      const necks = new Set(evalB.result.limites.cuellosBotellaIds);
+      next.estaciones = next.estaciones.map((st) =>
+        necks.has(st.id) ? { ...st, tiempoServicio: st.tiempoServicio / 2 } : st,
+      );
+      this.onScenarioBChange(next);
+      return;
+    }
 
-    host.innerHTML = `
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">Escenario A (Base)</h3>
-          <p class="card-subtitle">${escapeHtml(paramSummary)}</p>
-        </div>
-        <span class="badge badge-accent">Referencia</span>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Estación</th>
-              <th class="num-cell">V<sub>i</sub></th>
-              <th class="num-cell">S<sub>i</sub></th>
-              <th class="num-cell">D<sub>i</sub></th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    `;
+    if (action === 'balance-disks') {
+      const disks = next.estaciones.filter((st) => /disco/i.test(st.nombre));
+      const targets = disks.length >= 2 ? disks : next.estaciones.slice(1);
+      if (targets.length >= 2 && targets.every((d) => d.tiempoServicio > 0)) {
+        const totalVisits = targets.reduce((acc, d) => acc + d.razonVisita, 0);
+        const invSum = targets.reduce((acc, d) => acc + 1 / d.tiempoServicio, 0);
+        const targetIds = new Map(
+          targets.map((d) => [d.id, (totalVisits * (1 / d.tiempoServicio)) / invSum]),
+        );
+        next.estaciones = next.estaciones.map((st) => {
+          const newV = targetIds.get(st.id);
+          return newV !== undefined ? { ...st, razonVisita: Number(newV.toFixed(4)) } : st;
+        });
+        this.onScenarioBChange(next);
+      }
+      return;
+    }
+
+    if (action === 'scale-load-150') {
+      if (next.tipo === 'abierta' && Number.isFinite(next.parametros.tasaLlegada)) {
+        next.parametros.tasaLlegada = Number((next.parametros.tasaLlegada * 1.5).toFixed(4));
+      } else if (next.tipo === 'cerrada' && Number.isFinite(next.parametros.numeroTrabajos)) {
+        next.parametros.numeroTrabajos = Math.max(1, Math.round(next.parametros.numeroTrabajos * 1.5));
+      }
+      this.onScenarioBChange(next);
+    }
   }
 
   private renderComparisonTable(
