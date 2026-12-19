@@ -191,8 +191,10 @@ function mountApp(root: HTMLElement): void {
     onLoadComparativeProblem: (num) => store.loadBulletinProblem(num, 'comparar'),
   });
 
-  const lawsController = new OperationalLawsPanelController(lawsHost, (input) => {
-    store.setOperationalInput(input);
+  const lawsController = new OperationalLawsPanelController(lawsHost, {
+    onInputChange: (input) => store.setOperationalInput(input),
+    onLoadProblem: (num, subIdx) => store.loadBulletinProblem(num, 'leyes', subIdx),
+    onReset: () => store.resetOperationalToEmpty(),
   });
 
   let previousTab: AppModeTab | null = null;
@@ -264,6 +266,8 @@ function mountApp(root: HTMLElement): void {
         state.operationalInput,
         state.operationalResult,
         state.operationalError,
+        state.operationalEmpty,
+        state.activeProblem,
       );
     }
 
