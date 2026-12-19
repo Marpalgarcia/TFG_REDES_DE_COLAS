@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BULLETIN_PROBLEMS } from '../src/data/bulletinProblems.ts';
 import type { QueueingNetwork } from '../src/models/index.ts';
 import { buildComparisonMetrics } from '../src/ui/comparePanel.ts';
 import {
@@ -152,5 +153,53 @@ describe('Métricas comparativas Escenario A vs. B (comparePanel)', () => {
     expect(r0Row?.isImprovement).toBe(true);
     expect(x0Row?.isImprovement).toBe(true);
     expect(ntRow).toBeDefined();
+  });
+});
+
+describe('Estado inicial vacío y catálogo de problemas del boletín', () => {
+  it('inicia la aplicación vacía tanto en el simulador como en leyes operacionales', () => {
+    const store = createAppStore('empty');
+    const state = store.getState();
+
+    expect(state.scenarioA.isEmpty).toBe(true);
+    expect(state.scenarioA.result).toBeNull();
+    expect(state.scenarioA.errors).toHaveLength(0);
+    expect(state.operationalEmpty).toBe(true);
+    expect(state.operationalResult).toBeNull();
+    expect(state.operationalError).toBeNull();
+  });
+
+  it('contiene los 10 problemas resueltos del boletín y sus modelos evalúan sin errores', () => {
+    const solved = BULLETIN_PROBLEMS.filter((p) => p.origen === 'resuelto');
+    expect(solved.map((p) => p.numero)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+    const store = createAppStore('empty');
+    for (const prob of BULLETIN_PROBLEMS) {
+      if (prob.redAsociada) {
+        const evalA = evaluateScenario(prob.redAsociada);
+        expect(evalA.errors).toHaveLength(0);
+        expect(evalA.result).not.toBeNull();
+      }
+      if (prob.redComparadaB) {
+        const evalB = evaluateScenario(prob.redComparadaB);
+        expect(evalB.errors).toHaveLength(0);
+        expect(evalB.result).not.toBeNull();
+      }
+      if (prob.casoOperacional) {
+        store.loadBulletinProblem(prob.numero, 'leyes');
+        expect(store.getState().operationalError).toBeNull();
+        expect(store.getState().operationalResult).not.toBeNull();
+      }
+    }
+
+    store.loadBulletinProblem(6, 'comparar');
+    expect(store.getState().activeTab).toBe('comparar');
+    expect(store.getState().scenarioA.result?.tipo).toBe('cerrada');
+    expect(store.getState().scenarioB?.result?.tipo).toBe('cerrada');
+
+    store.resetSimulatorToEmpty();
+    expect(store.getState().scenarioA.isEmpty).toBe(true);
+    store.resetOperationalToEmpty();
+    expect(store.getState().operationalEmpty).toBe(true);
   });
 });
