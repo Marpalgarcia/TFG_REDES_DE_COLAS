@@ -2,10 +2,10 @@
 <redColas version="1.0" tipo="cerrada">
   <metadatos>
     <nombre>Sistema interactivo con CPU y dos discos</nombre>
-    <descripcion>Ejemplo de red cerrada interactiva de las diapositivas de CESI y solvenet.c (NT = 2, Z = 2 s).</descripcion>
+    <descripcion>Ejemplo de red cerrada interactiva de las diapositivas de CESI (NT = 2, Z = 2 s).</descripcion>
     <autor>CESI - Universidad de Córdoba</autor>
     <unidadTiempo>s</unidadTiempo>
-    <fuente>Diapositivas Tema 6 CESI (MVA y solvenet.c)</fuente>
+    <fuente>Diapositivas Tema 6 CESI (MVA)</fuente>
   </metadatos>
   <parametros>
     <subtipo>interactiva</subtipo>
